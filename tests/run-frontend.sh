@@ -105,6 +105,16 @@ else
 	else
 		report "engine:project" FAIL "$(grep -m1 detail= "$work/proj.meta" 2>/dev/null) $(cat "$work/proj.pic" 2>/dev/null) (build/frontend/proj.log)"
 	fi
+
+	# a Turbo seek runs frames without drawing them and stores states on the
+	# way: each must be the same bytes as a state stored after the same frames
+	# drawn (Chimera's check; the picture handed out is in no state)
+	if ( cd "$work" && timeout 1800 "$crun" --project "$work/proj/test.chimeraProject" "$pkg" --files "$work/proj" \
+		--check-turbo-states 300,459 > "$work/turbo.log" 2>&1 ); then
+		report "engine:turbo-states" PASS "states stored at frames 300 and 459 of the project (the welcome screen, the title menu) are the same bytes drawn or not"
+	else
+		report "engine:turbo-states" FAIL "$(grep -m1 "^turbo-states frame .*differs" "$work/turbo.log") $(grep -m1 "^turbo-states  " "$work/turbo.log") (build/frontend/turbo.log)"
+	fi
 fi
 
 # ---------------------------------------------------------------- Chimera itself

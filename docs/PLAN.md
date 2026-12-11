@@ -470,3 +470,28 @@ games made for it (and M.U.G.E.N characters and stages), so it is an
 emulator core. `waterbox.config` no longer carries a kind (absent means
 emulator); Chimera's README and roster moved it in chimera 14dcc67. The
 game's properties stay: any core may name its state.
+
+## A state stored in a Turbo seek is the one stored drawn (2026-12-11)
+
+Chimera's Turbo seek runs frames without drawing them
+(`SetRenderingEnabled(0)`) and stores states on the way, and TAStudio's
+state history check compares those states with states stored on the same
+frames played normally. Here they were not the same bytes: the drawing
+switch (`rendering`), the picture handed out (`picture`) and its size
+(`pic_w`, `pic_h`) were in memory a state holds, and the picture and its
+size were written on frames drawn only. Every frame drawn copies the whole
+picture again from what Mesa drew and nothing reads it back, so the switch
+and the picture are now in no state (`ECL_INVISIBLE`), and the size is set
+on every frame, drawn or not. Mesa still draws every frame into its own
+buffer, which stays in the state. A state of the test game's project at
+frame 459, every frame drawn, went from 817,095,949 to 814,462,225 bytes.
+
+The owner decided that every core's test script runs Chimera's check for
+this (user-decided, 2026-12-10). The frontend test's `engine:turbo-states`
+plays the test game's project and compares the states at frames 300 (the
+welcome screen) and 459 (the title menu) stored drawn and not drawn
+(`chimera-run --check-turbo-states`). It is slow: its four runs of 459
+frames take about 9.5 minutes on jaffanator01, as Mesa draws in software.
+Before the change it named `rendering`, `picture`, `pic_w` and `pic_h`;
+with only `picture` put back in the state, broken on purpose, it failed and
+named `picture`.

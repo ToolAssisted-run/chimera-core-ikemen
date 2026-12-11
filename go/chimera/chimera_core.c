@@ -52,12 +52,18 @@ static char load_error[1024];
 static int fps = 60;
 static uint8_t buttons[CHIMERA_BUTTONS];
 static int32_t axes[CHIMERA_AXES];
-static int rendering = 1;
+/* The drawing switch and the picture handed out are in no savestate.
+ * Chimera's Turbo seek runs frames without drawing them and stores states
+ * on the way, and a state stored there must be the same bytes as one stored
+ * after the same frames drawn. Every frame drawn copies the whole picture
+ * again and nothing reads it back, so it is only output. Mesa still draws
+ * every frame into gl_buffer, which stays in the state. */
+ECL_INVISIBLE static int rendering = 1;
 
 static OSMesaContext gl_ctx;
 static uint32_t *gl_buffer; /* what Mesa draws into, w x h */
 static int gl_w, gl_h;
-static uint32_t picture[CHIMERA_MAX_W * CHIMERA_MAX_H];
+ECL_INVISIBLE static uint32_t picture[CHIMERA_MAX_W * CHIMERA_MAX_H];
 static int pic_w, pic_h;
 
 static int16_t sound[CHIMERA_MAX_SAMPLES * 2];
@@ -147,9 +153,10 @@ long long chimera_frame_end(const int16_t *samples, int frames)
 			const size_t n = (size_t)gl_w * gl_h;
 			for (size_t i = 0; i < n; i++)
 				picture[i] = gl_buffer[i] | 0xff000000u;
-			pic_w = gl_w;
-			pic_h = gl_h;
 		}
+		/* the size on every frame, drawn or not */
+		pic_w = gl_w;
+		pic_h = gl_h;
 	}
 	if (frames > CHIMERA_MAX_SAMPLES)
 		frames = CHIMERA_MAX_SAMPLES;
